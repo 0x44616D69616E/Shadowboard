@@ -1,0 +1,5 @@
+package org.shadowboard.app;
+import java.util.regex.*;
+public final class GameText {
+    public static Chess parse(String text){if(text==null||text.length()>100000)throw new IllegalArgumentException("PGN size");Matcher fen=Pattern.compile("(?m)^\\[FEN \"([^\\n\\r]+)\"\\]\\s*$").matcher(text);Chess c=fen.find()?Chess.fromFen(fen.group(1)):new Chess();String body=text.replaceAll("(?m)^\\[[^\\r\\n]*\\]\\s*$","").replaceAll("\\{[^}]*\\}"," ").replaceAll("(?m);[^\\r\\n]*", " ").replaceAll("\\$[0-9]+", " ").replaceAll("[0-9]+\\.{1,3}"," ").trim();if(body.contains("(")||body.contains(")"))throw new IllegalArgumentException("Variations not supported");if(body.isEmpty())return c;for(String raw:body.split("\\s+")){if(raw.matches("1-0|0-1|1/2-1/2|\\*"))break;String token=raw.replaceAll("[!?]+$","").replace('0','O');String chosen=null;for(String m:c.legal())if(c.san(m).equals(token)){chosen=m;break;}if(chosen==null||!c.play(chosen)||c.ply()>2000)throw new IllegalArgumentException("Invalid move: "+token);}return c;}
+}
