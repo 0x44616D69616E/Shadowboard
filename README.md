@@ -6,8 +6,8 @@
   <p><a href="https://github.com/0x44616D69616E/i2p-android">i2p-android</a> · <a href="https://github.com/0x44616D69616E/Shadowboard/releases">Releases</a> · <a href="RELEASE_NOTES.md">Release notes</a></p>
   <p><a href="#getting-started">Getting started</a> · <a href="#recommended-security-settings-and-controls">Security settings</a> · <a href="#faq">FAQ</a> · <a href="#build-from-source">Build from source</a></p>
   <h2>Download</h2>
-  <p><a href="https://github.com/0x44616D69616E/Shadowboard/releases/download/v0.3.15/Shadowboard-v0.3.15.apk"><strong>Download Shadowboard v0.3.15 APK</strong></a></p>
-  <p>Android 8+ · v0.3.15 · Independent application</p>
+  <p><a href="https://github.com/0x44616D69616E/Shadowboard/releases/download/v0.3.16/Shadowboard-v0.3.16.apk"><strong>Download Shadowboard v0.3.16 APK</strong></a></p>
+  <p>Android 8+ · v0.3.16 · Independent application</p>
 </div>
 
 ## Overview
@@ -17,6 +17,10 @@ Shadowboard is a peer-to-peer chess application using I2P SAM. Create or join ma
 ## Routing and privacy
 
 Umbra is the default routing choice for fresh installations. Shared mode requires strict VPN protection and verifies protected-client membership; protection is monitored during online matches. Explicit embedded i2pd and external SAM modes are available with different trust boundaries. No silent provider fallback. Screenshots remain available, including invitation QR screens.
+
+## Standalone connection lifecycle
+
+The embedded router runs in an Android foreground service, with startup stages for router data, process launch and SAM handshake. The existing connection overlay reports session preparation and peer connection separately. A user-started match foreground service owns the active transport and provides a Disconnect notification. Background connectivity is enabled by default and can be disabled in Network details. Minimizing the activity does not deliberately end an active match; the embedded router remains available when the activity finishes. Use Disconnect in the app or Stop router in the notification to shut it down. Android may still terminate the process. Match state remains activity-owned: destroying the activity ends the match and there is no automatic match recovery.
 
 ## Getting started
 
@@ -59,6 +63,14 @@ The suite uses signature-protected status/control IPC with package, UID, signer 
 
 **Validation status:** This release has not undergone an independent security audit. Live network isolation and full device interoperability have not been independently verified. Do not rely on unvalidated protections for high-risk activity. No runtime post-quantum channel is implemented.
 
+## Verify official APKs
+
+Official APK signing certificate SHA-256:
+
+`8895bcfc9c9883ecd7d36e8b02543a87333940527baf5c3a8fee882316c80847`
+
+Use `apksigner verify --print-certs` on the downloaded APK and compare the certificate SHA-256 digest with a separately trusted fingerprint. This is the certificate digest, not the APK file hash. Self-built APKs use your own signing certificate.
+
 ## Build from source
 
 See [build documentation](docs/BUILD.md). Use a single persistent suite signing certificate for all four applications. Existing suite installations signed with that certificate can be updated without uninstalling; differently signed legacy installs require a one-time migration. Back up wanted data, and disable old VPN lockdown before uninstalling an old router. Never regenerate an existing key or publish its private material.
@@ -78,13 +90,13 @@ if [ ! -e "$D/suite.p12" ] && [ ! -e "$D/certificate.sha256" ]; then
 fi
 test -s "$D/suite.p12" && test -s "$D/certificate.sha256" || { echo "Incomplete signing identity; recover it before building."; exit 1; }
 unset SUITE_KEY_PASSWORD
-git clone --branch v0.3.15 --single-branch --depth 1 https://github.com/0x44616D69616E/Shadowboard.git "$W/Shadowboard"
+git clone --branch v0.3.16 --single-branch --depth 1 https://github.com/0x44616D69616E/Shadowboard.git "$W/Shadowboard"
 cd "$W/Shadowboard"
 bash build-termux.sh
 '
 ```
 
-Expected APK: `/sdcard/Download/Shadowboard-v0.3.15.apk`. Verify its signing certificate against the independently trusted suite fingerprint. See [build documentation](docs/BUILD.md) for signing and migration guidance.
+Expected APK: `/sdcard/Download/Shadowboard-v0.3.16.apk`. Verify its signing certificate against the independently trusted suite fingerprint. See [build documentation](docs/BUILD.md) for signing and migration guidance.
 
 ## Part of i2p-android
 

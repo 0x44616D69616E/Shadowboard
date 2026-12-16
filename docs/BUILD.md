@@ -1,4 +1,4 @@
-# Build Shadowboard v0.3.15
+# Build Shadowboard v0.3.16
 
 Use the single-paste Termux command in the [README](../README.md#build-from-source) to clone the release tag and build the corresponding source. Toolchain: AAPT2, Java 17 source compatibility (OpenJDK 21), D8, zipalign, apksigner and API 35 android.jar. The build provisions the SDK platform if needed and prepares pinned i2pd and ZXing dependencies. The APK is copied to `/sdcard/Download`.
 

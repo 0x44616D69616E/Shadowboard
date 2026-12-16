@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 exec </dev/null
 cd "$(dirname "$0")"
-LOG="$HOME/shadowboard-v0311-build.log"
+LOG="$HOME/shadowboard-v0316-build.log"
 exec > >(tee "$LOG") 2>&1
 stage=toolchain
 trap 'rc=$?; echo "[!] Failed during $stage at line $LINENO (exit $rc). Log: $LOG" >&2; exit "$rc"' ERR
@@ -31,7 +31,7 @@ stage=resources
 mkdir -p build/{generated,classes,dex}
 sed 's/<manifest xmlns:/<manifest package="org.shadowboard.app" xmlns:/' app/src/main/AndroidManifest.xml > build/AndroidManifest.xml
 aapt2 compile --dir app/src/main/res -o build/resources.zip
-aapt2 link -I "$J" --manifest build/AndroidManifest.xml --java build/generated --min-sdk-version 26 --target-sdk-version 35 --version-code 23 --version-name 0.3.15 -A app/src/main/assets -o build/unsigned.apk build/resources.zip
+aapt2 link -I "$J" --manifest build/AndroidManifest.xml --java build/generated --min-sdk-version 26 --target-sdk-version 35 --version-code 24 --version-name 0.3.16 -A app/src/main/assets -o build/unsigned.apk build/resources.zip
 stage=javac
 find app/src/main/java build/generated -name '*.java' > build/sources.txt
 javac --release 17 -encoding UTF-8 -classpath "$J:app/libs/zxing-core-3.5.3.jar" -d build/classes @build/sources.txt
@@ -48,11 +48,11 @@ for abi in arm64-v8a armeabi-v7a x86 x86_64; do unzip -Z1 build/unsigned.apk | g
 stage=zipalign
 zipalign -f 4 build/unsigned.apk build/aligned.apk
 stage=signing
-bash scripts/sign-suite.sh build/aligned.apk build/Shadowboard-v0.3.15.apk
+bash scripts/sign-suite.sh build/aligned.apk build/Shadowboard-v0.3.16.apk
 stage=verification
-apksigner verify --verbose --print-certs build/Shadowboard-v0.3.15.apk
-zipalign -c 4 build/Shadowboard-v0.3.15.apk
-unzip -tq build/Shadowboard-v0.3.15.apk
-cp build/Shadowboard-v0.3.15.apk "$D/Shadowboard-v0.3.15.apk"
-printf '\n[+] BUILD COMPLETE: %s\n' "$D/Shadowboard-v0.3.15.apk"
-ls -lh "$D/Shadowboard-v0.3.15.apk"
+apksigner verify --verbose --print-certs build/Shadowboard-v0.3.16.apk
+zipalign -c 4 build/Shadowboard-v0.3.16.apk
+unzip -tq build/Shadowboard-v0.3.16.apk
+cp build/Shadowboard-v0.3.16.apk "$D/Shadowboard-v0.3.16.apk"
+printf '\n[+] BUILD COMPLETE: %s\n' "$D/Shadowboard-v0.3.16.apk"
+ls -lh "$D/Shadowboard-v0.3.16.apk"

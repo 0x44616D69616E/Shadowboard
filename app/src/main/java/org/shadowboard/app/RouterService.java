@@ -14,14 +14,15 @@ public final class RouterService extends Service {
     public static final String STOP="org.shadowboard.app.STOP_ROUTER";
     private static volatile RouterService active;
     private static volatile String state="Router stopped";
-    private static volatile int samPort;
+    private static volatile int samPort; private static volatile long startedAt;
+    public static long elapsed(){return running()||state.startsWith("Starting")?Math.max(0,(SystemClock.elapsedRealtime()-startedAt)/1000):0;}
     private static final Object ROUTER_LOCK=new Object();
     private volatile boolean stopping;
     private volatile Process process;
     private Thread worker;
     public static String status(){return state;}
     public static boolean running(){return active!=null;}
-    public static void launch(Context c){if(active==null)state="Starting embedded i2pd…";c.startForegroundService(new Intent(c,RouterService.class));}
+    public static void launch(Context c){if(active==null){startedAt=SystemClock.elapsedRealtime();state="Starting embedded i2pd…";}c.startForegroundService(new Intent(c,RouterService.class));}
     public static void stopRouter(Context c){c.stopService(new Intent(c,RouterService.class));if(active==null&&state.startsWith("Starting"))state="Router stopped";}
     public static int awaitSam() throws IOException, InterruptedException {
         long end=SystemClock.elapsedRealtime()+60000;
@@ -37,7 +38,7 @@ public final class RouterService extends Service {
     @Override public int onStartCommand(Intent intent,int flags,int id){
         if(intent!=null && STOP.equals(intent.getAction())){stopSelf();return START_NOT_STICKY;}
         if(worker!=null)return START_NOT_STICKY;
-        active=this;samPort=0;state="Starting embedded i2pd…";
+        active=this;startedAt=SystemClock.elapsedRealtime();samPort=0;state="Starting embedded i2pd…";
         NotificationManager nm=getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(CHANNEL,"I2P router",NotificationManager.IMPORTANCE_LOW));
         startForeground(NOTIFICATION,notification("Starting embedded I2P router"));
@@ -54,7 +55,7 @@ public final class RouterService extends Service {
     private void runRouter(){synchronized(ROUTER_LOCK){
         try{
             if(stopping)return;
-            File data=new File(getFilesDir(),"i2pd");if(!data.isDirectory()&&!data.mkdirs())throw new IOException("Cannot create router data directory");
+            update("Starting · preparing router data");File data=new File(getFilesDir(),"i2pd");if(!data.isDirectory()&&!data.mkdirs())throw new IOException("Cannot create router data directory");
             copyAssets("certificates",new File(data,"certificates"));
             File tunnels=new File(data,"tunnels.d");if(!tunnels.isDirectory()&&!tunnels.mkdirs())throw new IOException("Cannot create tunnels directory");
             File empty=new File(data,"tunnels.conf");try(FileOutputStream out=new FileOutputStream(empty)){ }
@@ -68,7 +69,7 @@ public final class RouterService extends Service {
             File log=new File(data,"router.log");
             ProcessBuilder pb=new ProcessBuilder(executable.getAbsolutePath(),"--datadir="+data,"--conf="+conf,"--tunconf="+empty,"--tunnelsdir="+tunnels,"--certsdir="+new File(data,"certificates"));
             pb.directory(data);pb.redirectErrorStream(true);pb.redirectOutput(log);
-            synchronized(this){if(stopping)return;process=pb.start();}
+            update("Starting · launching i2pd");synchronized(this){if(stopping)return;process=pb.start();}update("Starting · waiting for SAM handshake");
             Process child=process;long deadline=SystemClock.elapsedRealtime()+45000;
             while(!stopping && child.isAlive() && SystemClock.elapsedRealtime()<deadline){
                 if(probe(p)){samPort=p;update("SAM ready • tunnels on demand");break;}
